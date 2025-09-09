@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Money Challenge Leaderboard</title>
+  <style>
+    body {
+      font-family: "Segoe UI", sans-serif;
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      color: #f1f5f9;
+      margin: 0;
+      padding: 20px;
+    }
+    h1 {
+      text-align: center;
+      color: #38bdf8;
+      margin-bottom: 30px;
+      font-size: 36px;
+    }
+    .container {
+      max-width: 1000px;
+      margin: auto;
+      background: #1e293b;
+      padding: 20px;
+      border-radius: 20px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 18px;
+    }
+    th, td {
+      padding: 15px;
+      text-align: center;
+    }
+    th {
+      background: #334155;
+      color: #facc15;
+      font-size: 20px;
+    }
+    tr:nth-child(even) { background: #273449; }
+    tr:nth-child(odd) { background: #334155; }
+    tr:hover { background: #475569; transform: scale(1.01); }
+    .gold { background: #facc15 !important; color: #000; font-weight: bold; }
+    .silver { background: #d1d5db !important; color: #000; font-weight: bold; }
+    .bronze { background: #f97316 !important; color: #000; font-weight: bold; }
+    .update { text-align: right; margin-top: 10px; font-size: 14px; color: #94a3b8; }
+    form { margin-bottom: 20px; display: flex; gap: 10px; justify-content: center; }
+    input, button { padding: 10px; border-radius: 8px; border: none; font-size: 16px; }
+    input { flex: 1; }
+    button { background: #38bdf8; color: white; cursor: pointer; transition: background 0.2s; }
+    button:hover { background: #0ea5e9; }
+    .actions button { margin: 0 3px; }
+  </style>
+</head>
+<body>
+  <h1>💰 Money Challenge Leaderboard</h1>
+  <div class="container">
+
+    <!-- Form to add/update earnings -->
+    <form id="earnForm">
+      <input type="text" id="name" placeholder="Name" required>
+      <input type="number" id="amount" placeholder="Earnings" required>
+      <button type="submit">Add/Update</button>
+    </form>
+
+    <!-- Leaderboard table -->
+    <table>
+      <thead>
+        <tr>
+          <th>Rank</th>
+          <th>Name</th>
+          <th>Total Earnings</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="board"></tbody>
+    </table>
+
+    <p class="update" id="lastUpdate">Last update: never</p>
+  </div>
+
+  <script>
+    // Load players from localStorage or start empty
+    let players = JSON.parse(localStorage.getItem("players")) || [];
+
+    function saveData() {
+      localStorage.setItem("players", JSON.stringify(players));
+    }
+
+    function renderBoard() {
+      players.sort((a,b) => b.money - a.money);
+      let board = document.getElementById("board");
+      board.innerHTML = "";
+      players.forEach((p, i) => {
+        let medalClass = "";
+        if (i === 0) medalClass = "gold";
+        else if (i === 1) medalClass = "silver";
+        else if (i === 2) medalClass = "bronze";
+
+        board.innerHTML += `
+          <tr class="${medalClass}">
+            <td>${i+1}</td>
+            <td>${p.name}</td>
+            <td>$${p.money}</td>
+            <td class="actions">
+              <button onclick="updateEarnings('${p.name}')">Add</button>
+              <button onclick="removePlayer('${p.name}')">Remove</button>
+            </td>
+          </tr>
+        `;
+      });
+
+      let now = new Date();
+      document.getElementById("lastUpdate").innerText =
+        "Last update: " + now.toLocaleString();
+
+      saveData();
+    }
+
+    document.getElementById("earnForm").addEventListener("submit", function(e) {
+      e.preventDefault();
+      let name = document.getElementById("name").value.trim();
+      let amount = parseInt(document.getElementById("amount").value);
+
+      if (!name || isNaN(amount)) return;
+
+      let player = players.find(p => p.name.toLowerCase() === name.toLowerCase());
+      if (player) {
+        player.money += amount;
+      } else {
+        players.push({ name: name, money: amount });
+      }
+
+      document.getElementById("earnForm").reset();
+      renderBoard();
+    });
+
+    function updateEarnings(name) {
+      let amount = prompt(`Enter earnings to add for ${name}:`);
+      amount = parseInt(amount);
+      if (!isNaN(amount)) {
+        let player = players.find(p => p.name === name);
+        if (player) player.money += amount;
+        renderBoard();
+      }
+    }
+
+    function removePlayer(name) {
+      if (confirm(`Remove ${name} from leaderboard?`)) {
+        players = players.filter(p => p.name !== name);
+        renderBoard();
+      }
+    }
+
+    renderBoard();
+  </script>
+</body>
+</html>
